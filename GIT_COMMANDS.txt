@@ -62,24 +62,32 @@ git push origin phase1/owned-scanner      # <- already pushed
 
 
 ═══════════════════════════════════════════════════════════════════════════
- PART B — PUBLISH THIS REPO TO GITHUB (you run these once)
+ PART B — WHERE THIS LIVES ON GITHUB  (already published)
 ═══════════════════════════════════════════════════════════════════════════
 
-FIRST create an EMPTY repo on GitHub (no README, no .gitignore, no license) —
-e.g. via the website: https://github.com/new  → name it e.g. "scanz-store-assets".
-GitHub supports Git LFS out of the box; just make sure LFS is enabled for the
-account (it is by default; free tier = 1 GB storage + 1 GB/month bandwidth).
+Repo:   https://github.com/scanzpdfscanner-rgb/scanzpdfscanner-rgb.github.io
+This is an EXISTING GitHub Pages site. Its "main" branch serves the live site,
+including app-ads.txt (AdMob verification) via a Pages deploy workflow.
 
-Then, from this folder, wire up the remote and push (replace the URL with the
-one GitHub shows you for YOUR new repo):
+>>> IMPORTANT: DO NOT push these screenshots onto "main" and DO NOT force-push
+    "main". That would delete app-ads.txt and break the live site / ad checks.
 
+So the assets live on their OWN branch in the same repo:  ->  branch "store-assets"
+  • main          = live Pages site (app-ads.txt, .github/) — leave it alone
+  • store-assets  = these 32 screenshots via Git LFS  (this branch)
+
+Note: GitHub Pages does NOT serve Git LFS files, so even on main these images
+would not display as a website — this repo is purely storage you clone/pull.
+
+The commands that published it (already run):
 cd "e:/PDF Scanner App/scanz-store-assets"
-git remote add origin https://github.com/<YOUR-ORG>/<YOUR-REPO>.git
-git push -u origin main          # pushes commits AND uploads the LFS objects
+git remote add origin https://github.com/scanzpdfscanner-rgb/scanzpdfscanner-rgb.github.io.git
+git branch -m main store-assets          # rename local branch so it can't shadow the live main
+git push -u origin store-assets          # pushes commits AND uploads the LFS objects
 
 # Confirm the large files actually uploaded to the LFS server:
-git lfs ls-files          # every file should show a full OID (not a "-")
-git lfs push origin main --all   # (only needed if objects didn't upload above)
+git lfs ls-files                         # every file should show a full OID
+git lfs push origin store-assets --all   # (only if objects didn't upload above)
 
 
 ═══════════════════════════════════════════════════════════════════════════
@@ -90,16 +98,16 @@ ONE-TIME on any new machine: install Git LFS, then register its git hooks.
   # Install git-lfs from https://git-lfs.com  (or: winget install GitHub.GitLFS)
   git lfs install          # run once per machine (sets up global lfs filters)
 
-CLONE (gets code + automatically downloads the real image files if git-lfs is
-installed):
-  git clone https://github.com/<YOUR-ORG>/<YOUR-REPO>.git
-  cd <YOUR-REPO>
+CLONE just the assets branch (gets the screenshots + downloads the real image
+files if git-lfs is installed). The assets are on the "store-assets" branch:
+  git clone -b store-assets https://github.com/scanzpdfscanner-rgb/scanzpdfscanner-rgb.github.io.git scanz-store-assets
+  cd scanz-store-assets
 
 If you cloned WITHOUT git-lfs installed, the PNGs will just be small pointer
 text files. Fix it by installing git-lfs, then:
   git lfs pull             # downloads the actual binary content for this branch
 
-PULL LATEST CHANGES (normal day-to-day update):
+PULL LATEST CHANGES (normal day-to-day update, from the store-assets branch):
   git pull                 # fetches commits; LFS content downloads on checkout
   git lfs pull             # (belt-and-suspenders: force-fetch any missing blobs)
 
@@ -116,8 +124,10 @@ SPEED TIP (clone without downloading blobs, then fetch selectively):
 ═══════════════════════════════════════════════════════════════════════════
  CURRENT STATE (as of this file's creation)
 ═══════════════════════════════════════════════════════════════════════════
-  • scanz-store-assets : 1 commit on branch "main", 32 PNGs in LFS,
-                         NO remote yet  → do PART B to publish.
+  • scanz-store-assets : pushed to the scanzpdfscanner-rgb.github.io repo on
+                         branch "store-assets", 32 PNGs in LFS. The repo's
+                         "main" branch (live Pages site + app-ads.txt) is
+                         left untouched.
   • ScanZ-PDF          : store_assets/ removed from working tree + git-ignored;
                          the .gitignore change is committed and pushed.
 ═══════════════════════════════════════════════════════════════════════════
