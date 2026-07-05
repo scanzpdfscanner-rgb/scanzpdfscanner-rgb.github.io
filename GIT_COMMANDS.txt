@@ -1,0 +1,123 @@
+═══════════════════════════════════════════════════════════════════════════
+ ScanZ — Store Assets repo: what was done, the commands, and how to pull
+═══════════════════════════════════════════════════════════════════════════
+
+WHY THIS REPO EXISTS
+────────────────────
+The Play Store screenshots were ~55 MB of PNGs sitting inside the main CODE
+repo (ScanZ-PDF) as untracked files. Committing 55 MB of binaries into the
+code history would bloat every future clone forever and can't be cleanly
+removed later. So the screenshots were moved into THIS separate repo, and the
+binaries are stored with **Git LFS** (Large File Storage) — git tracks a tiny
+text "pointer" for each file, and the actual bytes live on the LFS server.
+
+Two repos now:
+  • ScanZ-PDF ............ the app code  (store_assets/ now git-ignored)
+  • scanz-store-assets ... THIS repo, screenshots via Git LFS
+
+
+═══════════════════════════════════════════════════════════════════════════
+ PART A — EXACT COMMANDS THAT BUILT THIS REPO (already done, for the record)
+═══════════════════════════════════════════════════════════════════════════
+
+# 1. Create the new repo folder as a SIBLING of the code repo, and init it
+#    with "main" as the default branch.
+mkdir -p "e:/PDF Scanner App/scanz-store-assets"
+cd       "e:/PDF Scanner App/scanz-store-assets"
+git init -b main
+
+# 2. Turn on Git LFS for THIS repo (writes the lfs filters into .git/config).
+#    (git-lfs must be installed on the machine first: https://git-lfs.com)
+git lfs install --local
+
+# 3. Tell LFS which file types to store as large objects. This writes a
+#    .gitattributes file. Do this BEFORE adding the files, so they get
+#    "cleaned" into LFS on the very first commit.
+git lfs track "*.png" "*.jpg" "*.jpeg" "*.webp" "*.mp4" "*.psd" "*.pdf"
+
+# 4. Move the screenshots OUT of the code repo INTO this repo, then delete the
+#    now-empty wrapper folder in the code repo.
+mv "e:/PDF Scanner App/pdf scanner/store_assets"/* "e:/PDF Scanner App/scanz-store-assets"/
+rmdir "e:/PDF Scanner App/pdf scanner/store_assets"
+
+# 5. Stage everything (.gitattributes + README + all screenshots) and commit.
+#    Because .gitattributes already tracks *.png, each PNG is stored as an LFS
+#    pointer, not as a 55 MB blob in git history.
+git add -A
+git commit -m "chore: initial store assets (screenshots) via Git LFS"
+
+# 6. Verify: this should list all 32 PNGs as LFS-managed.
+git lfs ls-files
+
+# NOTE: no "git remote" / "git push" was run here yet — the GitHub repo does
+# not exist yet. See PART B to publish it.
+
+
+── And in the CODE repo (ScanZ-PDF), so 55 MB never comes back: ──
+cd "e:/PDF Scanner App/pdf scanner"
+#   added the line  store_assets/  to .gitignore, then:
+git add .gitignore
+git commit -m "chore: ignore store_assets/ (moved to separate LFS repo)"
+git push origin phase1/owned-scanner      # <- already pushed
+
+
+═══════════════════════════════════════════════════════════════════════════
+ PART B — PUBLISH THIS REPO TO GITHUB (you run these once)
+═══════════════════════════════════════════════════════════════════════════
+
+FIRST create an EMPTY repo on GitHub (no README, no .gitignore, no license) —
+e.g. via the website: https://github.com/new  → name it e.g. "scanz-store-assets".
+GitHub supports Git LFS out of the box; just make sure LFS is enabled for the
+account (it is by default; free tier = 1 GB storage + 1 GB/month bandwidth).
+
+Then, from this folder, wire up the remote and push (replace the URL with the
+one GitHub shows you for YOUR new repo):
+
+cd "e:/PDF Scanner App/scanz-store-assets"
+git remote add origin https://github.com/<YOUR-ORG>/<YOUR-REPO>.git
+git push -u origin main          # pushes commits AND uploads the LFS objects
+
+# Confirm the large files actually uploaded to the LFS server:
+git lfs ls-files          # every file should show a full OID (not a "-")
+git lfs push origin main --all   # (only needed if objects didn't upload above)
+
+
+═══════════════════════════════════════════════════════════════════════════
+ PART C — HOW TO RETRIEVE / CLONE / PULL THIS REPO ELSEWHERE
+═══════════════════════════════════════════════════════════════════════════
+
+ONE-TIME on any new machine: install Git LFS, then register its git hooks.
+  # Install git-lfs from https://git-lfs.com  (or: winget install GitHub.GitLFS)
+  git lfs install          # run once per machine (sets up global lfs filters)
+
+CLONE (gets code + automatically downloads the real image files if git-lfs is
+installed):
+  git clone https://github.com/<YOUR-ORG>/<YOUR-REPO>.git
+  cd <YOUR-REPO>
+
+If you cloned WITHOUT git-lfs installed, the PNGs will just be small pointer
+text files. Fix it by installing git-lfs, then:
+  git lfs pull             # downloads the actual binary content for this branch
+
+PULL LATEST CHANGES (normal day-to-day update):
+  git pull                 # fetches commits; LFS content downloads on checkout
+  git lfs pull             # (belt-and-suspenders: force-fetch any missing blobs)
+
+USEFUL CHECKS:
+  git lfs ls-files         # list which files are LFS-managed
+  git lfs status           # show LFS files staged / changed
+  git lfs env              # show LFS config for this repo
+
+SPEED TIP (clone without downloading blobs, then fetch selectively):
+  GIT_LFS_SKIP_SMUDGE=1 git clone <url>   # clone fast, pointers only
+  git lfs pull                            # download blobs when you actually need them
+
+
+═══════════════════════════════════════════════════════════════════════════
+ CURRENT STATE (as of this file's creation)
+═══════════════════════════════════════════════════════════════════════════
+  • scanz-store-assets : 1 commit on branch "main", 32 PNGs in LFS,
+                         NO remote yet  → do PART B to publish.
+  • ScanZ-PDF          : store_assets/ removed from working tree + git-ignored;
+                         the .gitignore change is committed and pushed.
+═══════════════════════════════════════════════════════════════════════════
